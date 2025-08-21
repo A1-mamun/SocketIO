@@ -12,6 +12,7 @@ import {
 } from "react";
 import { io, Socket } from "socket.io-client";
 import { useUser } from "./userContext";
+import { set } from "zod";
 
 interface ISocketContext {
   onMessage: (callback: (payload: MessagePayload) => void) => void;
@@ -66,15 +67,15 @@ export const SocketProvider: FC<SocketProviderProps> = ({ children }) => {
       if (!socket) return;
 
       // Remove any existing listeners first
-      socket.off("user:status");
+      // socket.off("user:status");
 
       // Add the new listener
       socket.on("user:status", callback);
 
-      return () => {
-        // Clean up the listener when the component unmounts
-        socket.off("user:status", callback);
-      };
+      // return () => {
+      //   // Clean up the listener when the component unmounts
+      //   socket.off("user:status", callback);
+      // };
     },
 
     [socket]
@@ -91,6 +92,11 @@ export const SocketProvider: FC<SocketProviderProps> = ({ children }) => {
       status: string;
     }) => {
       if (status === "offline") {
+        // Clear any existing timeout
+        if (offlineTimeouts.current[userId]) {
+          clearTimeout(offlineTimeouts.current[userId]);
+        }
+
         // Delay offline status by 3 seconds to prevent flicker on quick reconnects
         offlineTimeouts.current[userId] = setTimeout(() => {
           setUserStatuses((prev) => ({ ...prev, [userId]: "offline" }));
@@ -121,9 +127,13 @@ export const SocketProvider: FC<SocketProviderProps> = ({ children }) => {
 
     // Clean up existing socket if any
     if (socket) {
+      socket.removeAllListeners();
       socket.disconnect();
       setSocket(null);
     }
+
+    // Create a new socket connection
+    console.log("Creating new socket connection to user:", user.userId);
 
     const _socket: Socket = io("http://localhost:5000", {
       withCredentials: true,
@@ -134,6 +144,8 @@ export const SocketProvider: FC<SocketProviderProps> = ({ children }) => {
 
     _socket.on("connect", () => {
       console.log("Socket connected:", _socket.id);
+
+      // Emit user connection event with userId
       _socket.emit("user:connect", user.userId);
     });
 
@@ -141,11 +153,22 @@ export const SocketProvider: FC<SocketProviderProps> = ({ children }) => {
       console.log("Socket disconnected");
     });
 
+    // handle reconnection attempts
+    _socket.on("reconnect", () => {
+      console.log("Socket reconnected:", _socket.id);
+
+      // Emit user reconnection event with userId
+      _socket.emit("user:connect", user.userId);
+    });
+
     return () => {
       console.log("Cleaning up socket connection");
+      Object.values(offlineTimeouts.current).forEach(clearTimeout);
+      offlineTimeouts.current = {};
       _socket.removeAllListeners(); // Remove all listeners
       _socket.disconnect();
       setSocket(null);
+      setUserStatuses({}); // Clear user statuses
     };
   }, [user?.userId]);
 

@@ -67,14 +67,12 @@ export const getConversationById = async (id: string) => {
   }
 };
 
-export const sendMessageToConversation = async ({
-  conversationId,
-  message,
-}: {
-  conversationId: string;
-  message: string;
-}) => {
+export const sendMessageToConversation = async (
+  conversationId: string,
+  formData: FormData
+) => {
   try {
+    console.log("Conversation ID:", conversationId);
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BASE_API}/conversation/${conversationId}/messages`,
       {
@@ -83,11 +81,16 @@ export const sendMessageToConversation = async ({
           Authorization: `Bearer ${
             (await cookies()).get("accessToken")?.value
           }`,
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify({ content: message }),
+        body: formData,
       }
     );
+
+    // if (!res.ok) {
+    //   throw new Error("Failed to send message");
+    // }
+
+    console.log("Response Status:", res.status);
 
     const result = await res.json();
     return result;

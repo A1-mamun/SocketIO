@@ -27,7 +27,7 @@ const Navbar = () => {
   const handleLogOut = async () => {
     await logoutUser();
     refreshUser();
-    router.push("/");
+    router.push("/login");
   };
 
   return (
@@ -48,7 +48,7 @@ const Navbar = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-8">
             {navigationItems.map((item) => (
               <Link
                 key={item.name}

@@ -3,7 +3,6 @@ import {
   getAllConversations,
   getConversationById,
 } from "@/services/conversation";
-import { getCurrentUser } from "@/services/login";
 
 const ConversationPage = async ({ params }: { params: { id: string } }) => {
   const { id } = await params;

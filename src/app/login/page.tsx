@@ -34,7 +34,7 @@ const LoginPage = () => {
           duration: 2000,
         });
         refreshUser();
-        router.push("/");
+        router.push("/users");
       } else {
         toast.error(res?.message, {
           id: toastId,
